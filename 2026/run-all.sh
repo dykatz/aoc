@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+
+01/impl <01/input.txt
+02/impl.py <02/input.txt
