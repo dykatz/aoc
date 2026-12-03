@@ -2,3 +2,4 @@
 
 01/impl <01/input.txt
 02/impl.py <02/input.txt
+03/impl.py <03/input.txt
