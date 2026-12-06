@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 import sys
 
-sum = 0
-
-for raw_line in sys.stdin:
-  line = raw_line.rstrip('\n')
-
+def get_line_ins(line):
   line_ins = 1
 
   while line_ins < len(line):
@@ -35,6 +31,18 @@ for raw_line in sys.stdin:
     
     line_ins += 1
 
-  sum += line_ins
+  return line_ins
 
-print('Total instructions:', sum)
+sum = 0
+total_barcode = ''
+
+for raw_line in sys.stdin:
+  line = raw_line.rstrip('\n')
+  line_ins = get_line_ins(line)
+  sum += line_ins
+  total_barcode += line
+
+total_line_ins = get_line_ins(total_barcode)
+
+print('Total instructions for all lines:', sum)
+print('Total instructions for one big line:', total_line_ins)
