@@ -6,3 +6,4 @@
 04/impl.py <04/input.txt
 05/impl.py <05/input.txt
 06/impl.py <06/input.txt
+07/impl.py <07/input.txt
