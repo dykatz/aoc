@@ -10,15 +10,15 @@ def get_line_ins(line):
 
     for i in range(0, len(line), line_ins):
       subline = line[i:i+line_ins]
-      
+
       for j in range(len(subline)):
         if subline[j] == '?':
           continue
-      
+
         if dummy[j] == '?':
           dummy = dummy[:j] + subline[j] + dummy[j + 1:]
           continue
-          
+
         if subline[j] != dummy[j]:
           line_ins_succeeded = False
           break
@@ -28,7 +28,7 @@ def get_line_ins(line):
 
     if line_ins_succeeded:
       break
-    
+
     line_ins += 1
 
   return line_ins

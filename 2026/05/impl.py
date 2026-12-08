@@ -9,7 +9,7 @@ mul_re = re.compile(r'\*\d+$')
 div_re = re.compile(r'/\d+$')
 cnv_re = re.compile(r'\d+->\d+$')
 
-def operation(button, num):
+def operation(button: str, num: int):
   if num_re.match(button):
     return num * 10 + int(button)
   elif mul_re.match(button):
@@ -24,7 +24,9 @@ def operation(button, num):
   elif button == 'bksp':
     return num // 10
 
-buttons = list(map(lambda x: x.strip('[]'), sys.stdin.readline().rstrip('\n').split()))
+  return num
+
+buttons = [x.strip('[]') for x in sys.stdin.readline().rstrip('\n').split()]
 possible_outcomes = set()
 
 for combo in itertools.product(buttons, repeat=3):
@@ -42,12 +44,15 @@ option_queue.append(0)
 
 while option_queue:
   option = option_queue.popleft()
+
   if option in all_possible_outcomes:
     continue
+
   all_possible_outcomes.add(option)
 
   for button in buttons:
     new_option = operation(button, option)
+
     if new_option < 10000:
       option_queue.append(new_option)
 

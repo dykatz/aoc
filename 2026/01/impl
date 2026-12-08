@@ -14,8 +14,8 @@ for line in sys.stdin:
 
 cur.execute("select val from nums group by val order by count(*) desc limit 3")
 top_three = cur.fetchall()
-print("Product of top 3:", math.prod(map(lambda x: x[0], top_three)))
+print("Product of top 3:", math.prod(x[0] for x in top_three))
 
 cur.execute("select val from nums group by val order by count(*) limit 3")
 bottom_three = cur.fetchall()
-print("Product of bottom 3:", math.prod(map(lambda x: x[0], bottom_three)))
+print("Product of bottom 3:", math.prod(x[0] for x in bottom_three))
