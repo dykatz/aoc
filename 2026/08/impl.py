@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import subprocess
 import sys
 
 results = {}
@@ -8,14 +9,12 @@ for raw_line in sys.stdin:
   results[line[0]] = line[1].strip()
 
 seed = results['Seed']
-password_start = int(results['Password start'])
-password_length = int(results['Password length'])
+password_start = results['Password start']
+password_length = results['Password length']
 
-noise = seed
-iteration = 0
+p1 = subprocess.run(['./impl', '-s', seed, '-o', password_start, '-l', password_length], capture_output=True, text=True, check=True)
+print('Password for part 1:', p1.stdout)
 
-while len(noise) < password_length + password_start:
-  noise += noise[iteration:1+2*iteration][::-1]
-  iteration += 1
-
-print('Password for part 1:', noise[password_start-1:password_start+password_length-1])
+password_start = str(100000000000000 + int(password_start))
+p2 = subprocess.run(['./impl', '-s', seed, '-o', password_start, '-l', password_length], capture_output=True, text=True, check=True)
+print('Password for part 2:', p2.stdout)
