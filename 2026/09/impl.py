@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import collections
 import sys
 
 import z3
@@ -91,69 +90,106 @@ for ((col, row), char) in board.items():
 
 print('Cost:', cost)
 
-s = z3.Solver()
-links = collections.defaultdict(list)
+s = z3.SolverFor("QF_FD")
 
-for x1 in range(width - 1):
-  x2 = x1 + 1
+opposite = {
+  left_allowed: right_allowed,
+  right_allowed: left_allowed,
+  top_allowed: bottom_allowed,
+  bottom_allowed: top_allowed,
+}
+pipe_directions = {symbol: directions for directions, symbol in symbols.items()}
 
-  for y in range(height):
-    x_link = z3.Int(f'link_{x1}_{y}_to_{x2}_{y}')
+incident = {
+  (x, y): {}
+  for y in range(height)
+  for x in range(width)
+  if board.get((x, y)) != '#'
+}
 
-    links[(x1, y)].append(x_link)
-    links[(x2, y)].append(x_link)
-
-    point_0 = board.get((x1, y), None)
-    point_x = board.get((x2, y), None)
-
-    if point_0 is None and point_x is None:
-      s.add(x_link >= 0)
-      s.add(x_link <= 1)
-    elif point_0 in left_allowed or point_x in right_allowed:
-      s.add(x_link == 1)
-    else:
-      s.add(x_link == 0)
-
-for x in range(width):
-  for y1 in range(height - 1):
-    y2 = y1 + 1
-
-    y_link = z3.Int(f'link_{x}_{y1}_to_{x}_{y2}')
-
-    links[(x, y1)].append(y_link)
-    links[(x, y2)].append(y_link)
-
-    point_0 = board.get((x, y1), None)
-    point_y = board.get((x, y2), None)
-
-    if point_0 is None and point_y is None:
-      s.add(y_link >= 0)
-      s.add(y_link <= 1)
-    elif point_0 in top_allowed or point_y in bottom_allowed:
-      s.add(y_link == 1)
-    else:
-      s.add(y_link == 0)
-
-for ((x, y), coord_links) in links.items():
-  vector = z3.IntVector(f'v_{x}_{y}', len(coord_links))
-  if board.get((x, y), None) == '#':
-    s.add(z3.Sum(vector) == 0)
-  else:
-    s.add(z3.Sum(vector) == 2)
-
-  for (i, item) in enumerate(vector):
-    s.add(item == coord_links[i])
-
-result = s.check()
-
-if result != z3.sat:
-  print('Failed:', result)
+if not incident:
+  print('Failed: no cells to form a loop')
   sys.exit(1)
 
-# TODO
+for x, y in incident:
+  for nx, ny, direction in neighbors(x, y):
+    if (nx, ny) not in incident or (nx, ny) <= (x, y):
+      continue
 
-for ((col, row), char) in board.items():
-  if char in costs:
-    complete_cost += costs[char] * (1 + row + col * 1000)
+    link = z3.Bool(f'link_{x}_{y}_to_{nx}_{ny}')
+    incident[(x, y)][direction] = ((nx, ny), link)
+    incident[(nx, ny)][opposite[direction]] = ((x, y), link)
+
+for cell, edges in incident.items():
+  terms = [(link, 1) for _, link in edges.values()]
+  s.add(z3.PbEq(terms, 2) if len(terms) >= 2 else z3.BoolVal(False))
+
+  symbol = board.get(cell)
+  if symbol is not None:
+    directions = pipe_directions[symbol]
+    for direction, (_, link) in edges.items():
+      s.add(link == (direction in directions))
+
+root = next(iter(incident))
+
+while True:
+  result = s.check()
+  if result != z3.sat:
+    print('Failed:', result)
+    sys.exit(1)
+
+  model = s.model()
+  selected = {
+    cell: {
+      direction: neighbor
+      for direction, (neighbor, link) in edges.items()
+      if z3.is_true(model.eval(link, model_completion=True))
+    }
+    for cell, edges in incident.items()
+  }
+
+  remaining = set(incident)
+  components = []
+
+  while remaining:
+    start = remaining.pop()
+    component = {start}
+    pending = [start]
+
+    while pending:
+      for neighbor in selected[pending.pop()].values():
+        if neighbor in remaining:
+          remaining.remove(neighbor)
+          component.add(neighbor)
+          pending.append(neighbor)
+
+    components.append(component)
+
+  if len(components) == 1:
+      break
+
+  for component in components:
+    boundary = [
+      (link, 1)
+      for cell in component
+      for neighbor, link in incident[cell].values()
+      if neighbor not in component
+    ]
+
+    if len(boundary) < 2:
+      print('Failed: unsat')
+      sys.exit(1)
+
+    s.add(z3.PbGe(boundary, 2))
+
+for cell, directions in selected.items():
+  if cell not in board:
+    board[cell] = symbols[frozenset(directions)]
+
+complete_cost = sum(
+  costs[char] * (1 + row + col * 1000)
+  for (col, row), char in board.items()
+  if char in costs
+)
 
 print('Complete cost:', complete_cost)
